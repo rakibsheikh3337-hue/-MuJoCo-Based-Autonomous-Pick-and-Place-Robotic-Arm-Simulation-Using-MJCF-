@@ -1,0 +1,195 @@
+<mujoco model="robot_arm_pick_place">
+  <compiler angle="degree" coordinate="local"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="RK4"
+          cone="elliptic" noslip_iterations="5"/>
+
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.3 0.3 0.3" specular="0 0 0"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global azimuth="150" elevation="-20"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0"
+             width="512" height="3144"/>
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge"
+             rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3" markrgb="0.8 0.8 0.8"
+             width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true"
+              texrepeat="5 5" reflectance="0.2"/>
+    <material name="robot_base"  rgba="0.4 0.4 0.4 1"/>
+    <material name="link1_mat"   rgba="0.2 0.6 0.8 1"/>
+    <material name="link2_mat"   rgba="0.2 0.8 0.6 1"/>
+    <material name="gripper_mat" rgba="0.8 0.5 0.2 1"/>
+    <material name="target_mat"  rgba="1.0 0.1 0.1 1"/>
+    <material name="mat_red"     rgba="1.0 0.15 0.15 1"/>
+    <material name="mat_green"   rgba="0.1 0.85 0.10 1"/>
+    <material name="mat_blue"    rgba="0.1 0.30 1.00 1"/>
+    <material name="mat_yellow"  rgba="1.0 0.90 0.00 1"/>
+    <material name="mat_purple"  rgba="0.7 0.10 0.90 1"/>
+  </asset>
+
+  <worldbody>
+    <geom name="floor" size="0 0 0.05" type="plane" material="groundplane"
+          friction="0.8 0.005 0.0001"/>
+
+    <!-- Target box (open top, fixed) at Y=0.70 -->
+    <body name="target_box" pos="0.0 0.70 0.0">
+      <geom name="tfloor" type="box" size="0.14 0.14 0.006" pos="0 0 0.006"  material="target_mat"/>
+      <geom name="tw_px"  type="box" size="0.008 0.14 0.05" pos=" 0.14 0 0.056" material="target_mat"/>
+      <geom name="tw_nx"  type="box" size="0.008 0.14 0.05" pos="-0.14 0 0.056" material="target_mat"/>
+      <geom name="tw_py"  type="box" size="0.14 0.008 0.05" pos="0  0.14 0.056" material="target_mat"/>
+      <geom name="tw_ny"  type="box" size="0.14 0.008 0.05" pos="0 -0.14 0.056" material="target_mat"/>
+    </body>
+
+    <!-- 5 colored balls, radius=0.04, placed around robot -->
+    <body name="ball_red"    pos="0.40  0.00 0.04">
+      <joint name="jball_red"    type="free"/>
+      <geom type="sphere" size="0.04" material="mat_red"
+            mass="0.05" contype="1" conaffinity="1"
+            friction="3.0 1.5 1.5" condim="6" solimp="0.99 0.999 0.001" solref="0.01 1"/>
+    </body>
+    <body name="ball_green"  pos="0.28 -0.30 0.04">
+      <joint name="jball_green"  type="free"/>
+      <geom type="sphere" size="0.04" material="mat_green"
+            mass="0.05" contype="1" conaffinity="1"
+            friction="3.0 1.5 1.5" condim="6" solimp="0.99 0.999 0.001" solref="0.01 1"/>
+    </body>
+    <body name="ball_blue"   pos="0.28  0.30 0.04">
+      <joint name="jball_blue"   type="free"/>
+      <geom type="sphere" size="0.04" material="mat_blue"
+            mass="0.05" contype="1" conaffinity="1"
+            friction="3.0 1.5 1.5" condim="6" solimp="0.99 0.999 0.001" solref="0.01 1"/>
+    </body>
+
+    <!-- YELLOW ball moved between RED and GREEN -->
+    <body name="ball_yellow" pos="0.34 -0.15 0.04">
+      <joint name="jball_yellow" type="free"/>
+      <geom type="sphere" size="0.04" material="mat_yellow"
+            mass="0.05" contype="1" conaffinity="1"
+            friction="3.0 1.5 1.5" condim="6" solimp="0.99 0.999 0.001" solref="0.01 1"/>
+    </body>
+
+    <body name="ball_purple" pos="0.00  0.40 0.04">
+      <joint name="jball_purple" type="free"/>
+      <geom type="sphere" size="0.04" material="mat_purple"
+            mass="0.05" contype="1" conaffinity="1"
+            friction="3.0 1.5 1.5" condim="6" solimp="0.99 0.999 0.001" solref="0.01 1"/>
+    </body>
+
+    <!-- ===== ROBOT ARM ===== -->
+    <body name="base" pos="0 0 0">
+      <geom name="base_geom" type="cylinder" size="0.10 0.05" pos="0 0 0.05"
+            material="robot_base" contype="1" conaffinity="1"/>
+      <inertial pos="0 0 0.05" mass="3.0" diaginertia="0.02 0.02 0.02"/>
+
+      <!-- Z-rotation (yaw) -->
+      <body name="yaw_body" pos="0 0 0.10">
+        <joint name="ball_joint" type="hinge" axis="0 0 1" range="-180 180"
+               damping="2.0" stiffness="0" armature="0.15"/>
+        <geom type="sphere" size="0.06" material="robot_base" contype="0" conaffinity="0"/>
+        <inertial pos="0 0 0" mass="0.5" diaginertia="0.005 0.005 0.005"/>
+
+        <!-- Link 1 -->
+        <body name="link1" pos="0 0 0.06">
+          <joint name="shoulder_joint" type="hinge" axis="0 1 0" range="-90 90"
+                 damping="2.0" stiffness="0" armature="0.15"/>
+          <geom name="link1_geom" type="capsule" fromto="0 0 0 0 0 0.35"
+                size="0.04" material="link1_mat" contype="1" conaffinity="1"/>
+          <inertial pos="0 0 0.175" mass="0.8" diaginertia="0.01 0.01 0.002"/>
+
+          <!-- Link 2 -->
+          <body name="link2" pos="0 0 0.35">
+            <joint name="elbow_joint" type="hinge" axis="0 1 0" range="-150 150"
+                   damping="1.5" stiffness="0" armature="0.10"/>
+            <geom name="link2_geom" type="capsule" fromto="0 0 0 0 0 0.30"
+                  size="0.035" material="link2_mat" contype="1" conaffinity="1"/>
+            <inertial pos="0 0 0.15" mass="0.5" diaginertia="0.006 0.006 0.001"/>
+
+            <!-- Wrist (no collision geom) -->
+            <body name="wrist_body" pos="0 0 0.30">
+              <joint name="wrist_joint" type="hinge" axis="0 0 1"
+                     range="-180 180" damping="0.5" stiffness="0" armature="0.04"/>
+              <inertial pos="0 0 0.01" mass="0.10" diaginertia="0.0003 0.0003 0.0003"/>
+
+              <!-- Gripper palm -->
+              <body name="gripper" pos="0 0 0.024">
+                <joint name="gripper_joint" type="hinge" axis="0 1 0"
+                       range="-10 10" damping="0.3" stiffness="0" armature="0.02"/>
+                <geom name="palm" type="box" size="0.05 0.025 0.015"
+                      pos="0 0 0.008" material="gripper_mat"
+                      contype="1" conaffinity="1"/>
+                <inertial pos="0 0 0.008" mass="0.15" diaginertia="0.001 0.001 0.001"/>
+
+                <!-- Left finger body: starts at -0.05, slides toward +X (inward) -->
+                <body name="fl" pos="-0.05 0 0.015">
+                  <joint name="jfl" type="slide" axis="1 0 0"
+                         range="0 0.045" damping="8.0" stiffness="10.0"/>
+                  <geom name="gl_finger" type="box" size="0.012 0.020 0.07"
+                        pos="0 0 0.09"
+                        material="gripper_mat" contype="1" conaffinity="1"
+                        friction="4.0 2.0 2.0" condim="6"
+                        solimp="0.99 0.999 0.001" solref="0.005 1"/>
+                  <inertial pos="0 0 0.09" mass="0.06" diaginertia="0.0002 0.0002 0.0001"/>
+                </body>
+
+                <!-- Right finger body: starts at +0.05, slides toward -X (inward) -->
+                <body name="fr" pos=" 0.05 0 0.015">
+                  <joint name="jfr" type="slide" axis="1 0 0"
+                         range="-0.045 0" damping="8.0" stiffness="10.0"/>
+                  <geom name="gr_finger" type="box" size="0.012 0.020 0.07"
+                        pos="0 0 0.09"
+                        material="gripper_mat" contype="1" conaffinity="1"
+                        friction="4.0 2.0 2.0" condim="6"
+                        solimp="0.99 0.999 0.001" solref="0.005 1"/>
+                  <inertial pos="0 0 0.09" mass="0.06" diaginertia="0.0002 0.0002 0.0001"/>
+                </body>
+
+                <!-- Grasp site: between fingers at ball center height -->
+                <site name="grasp_site" pos="0 0 0.09" size="0.015" rgba="1 1 0 0.6"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <!-- Weld constraints for each ball — activated during transport -->
+  <equality>
+    <weld name="weld_red"    body1="gripper" body2="ball_red"
+          relpose="0 0 0.09 1 0 0 0"
+          active="false" solimp="0.999 0.9999 0.0001" solref="0.004 1"/>
+    <weld name="weld_green"  body1="gripper" body2="ball_green"
+          relpose="0 0 0.09 1 0 0 0"
+          active="false" solimp="0.999 0.9999 0.0001" solref="0.004 1"/>
+    <weld name="weld_blue"   body1="gripper" body2="ball_blue"
+          relpose="0 0 0.09 1 0 0 0"
+          active="false" solimp="0.999 0.9999 0.0001" solref="0.004 1"/>
+    <weld name="weld_yellow" body1="gripper" body2="ball_yellow"
+          relpose="0 0 0.09 1 0 0 0"
+          active="false" solimp="0.999 0.9999 0.0001" solref="0.004 1"/>
+    <weld name="weld_purple" body1="gripper" body2="ball_purple"
+          relpose="0 0 0.09 1 0 0 0"
+          active="false" solimp="0.999 0.9999 0.0001" solref="0.004 1"/>
+  </equality>
+
+  <actuator>
+    <motor name="ball_motor"     joint="ball_joint"     gear="60"  ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="shoulder_motor" joint="shoulder_joint" gear="100" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="elbow_motor"    joint="elbow_joint"    gear="80"  ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="wrist_motor"    joint="wrist_joint"    gear="15"  ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="gripper_motor"  joint="gripper_joint"  gear="10"  ctrllimited="true" ctrlrange="-1 1"/>
+    <!-- Position-controlled fingers: high kp for firm squeeze -->
+    <position name="motor_fl" joint="jfl" kp="300" ctrllimited="true" ctrlrange="0 0.045"/>
+    <position name="motor_fr" joint="jfr" kp="300" ctrllimited="true" ctrlrange="-0.045 0"/>
+  </actuator>
+
+  <sensor>
+    <framepos name="grasp_pos" objtype="site" objname="grasp_site"/>
+    <jointpos name="s_ball"     joint="ball_joint"/>
+    <jointpos name="s_shoulder" joint="shoulder_joint"/>
+    <jointpos name="s_elbow"    joint="elbow_joint"/>
+  </sensor>
+
+</mujoco>

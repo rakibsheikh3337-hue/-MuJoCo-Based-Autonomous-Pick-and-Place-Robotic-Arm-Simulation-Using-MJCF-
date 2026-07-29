@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# IDEs
+.vscode/
+.idea/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Operating System
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Environment variables
+.env
+
+# Build / Distribution
+build/
+dist/
+*.egg-info/
+
+# MuJoCo cache
+.mujoco/
+
+# Python cache
+.pytest_cache/
+.mypy_cache/
+
+# Generated data
+*.csv.bak
+*.tmp
+
+# macOS
+.AppleDouble
+.LSOverride
+video/demo video.mp4 
